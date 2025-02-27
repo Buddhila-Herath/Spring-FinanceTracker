@@ -6,18 +6,25 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import com.application.stringapp.entity.UserEntity;
+import com.application.stringapp.repository.UserRepository;
+
 import lombok.AllArgsConstructor;
 
 @AllArgsConstructor
-public class MyUserDetailsService implements UserDetailsService{
+public class MyUserDetailsService implements UserDetailsService {
 
-    private final PasswordEncoder passwordEncoder;
+    private final UserRepository userRepository;
+
     @Override
     public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException{
     
+        UserEntity userData=userRepository.findByUsername(username).orElse(null);
+
+        if(userData==null)throw new UsernameNotFoundException("user not found");
         UserDetails user= User.builder()
-                .username("buddhi")
-                .password(passwordEncoder.encode("buddhi"))
+                .username(userData.getUsername())
+                .password(userData.getPassword())
                 .build();
         return user;
     }
