@@ -6,7 +6,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
-import org.springframework.security.core.userdetails.User.UserBuilder;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
@@ -21,7 +20,6 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.AllArgsConstructor;
-import lombok.NoArgsConstructor;
 
 
 @AllArgsConstructor
@@ -74,14 +72,12 @@ public class JWTFilter extends OncePerRequestFilter{
 
 
         UsernamePasswordAuthenticationToken token= new UsernamePasswordAuthenticationToken(userDetails,null,userDetails.getAuthorities());
-        // System.out.println(authorization);
         token.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
         
         SecurityContextHolder.getContext().setAuthentication(token);
         
         System.out.println(jwt_token);
         filterChain.doFilter(request, response);
-        // throw new UnsupportedOperationException("Unimplemented method 'doFilterInternal'");
     }
 
 }
