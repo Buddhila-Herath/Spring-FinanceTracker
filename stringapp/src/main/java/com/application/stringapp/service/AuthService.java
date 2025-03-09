@@ -112,7 +112,9 @@ public class AuthService {
     }
 
     // update user
-    public UserEntity updateUser(String id, RegisterRequstDTO updatedUser) {
+    public UserEntity updateUser(
+        String id, 
+        RegisterRequstDTO updatedUser) {
         UserEntity user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found"));
 

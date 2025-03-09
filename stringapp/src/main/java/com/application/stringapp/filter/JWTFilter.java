@@ -32,18 +32,17 @@ public class JWTFilter extends OncePerRequestFilter {
     @NonNull FilterChain filterChain
   ) throws ServletException, IOException {
     
-    String jwtToken = extractJwtFromCookie(request);
+    String jwtToken = jwtService.extractJwtFromCookie(request);
 
-    if (jwtToken == null) {
+    if (jwtToken == null || jwtToken.isEmpty()) {
       filterChain.doFilter(request, response);
       return;
     }
 
     try {
       String username = jwtService.getusername(jwtToken);
-    //   String id = jwtService.getUserId(jwtToken);
 
-      if (username == null ) {
+      if (username == null) {
         filterChain.doFilter(request, response);
         return;
       }
@@ -58,6 +57,7 @@ public class JWTFilter extends OncePerRequestFilter {
         UserDetails userDetails = User.builder()
           .username(userData.getUsername())
           .password(userData.getPassword())
+          .roles(userData.getRole())
           .build();
 
         UsernamePasswordAuthenticationToken authenticationToken =
@@ -73,31 +73,10 @@ public class JWTFilter extends OncePerRequestFilter {
         SecurityContextHolder.getContext().setAuthentication(authenticationToken);
       }
 
-      // Debugging logs
-      System.out.println("✅ JWT Filter: Authentication Successful");
-      System.out.println("🔹 JWT Token: " + jwtToken);
-      System.out.println("🔹 Username: " + username);
-    //   System.out.println("🔹 User ID: " + id);
-
     } catch (Exception e) {
-      System.out.println("❌ JWT Filter: Authentication Failed - " + e.getMessage());
+      System.out.println(" JWT Filter: Authentication Failed - " + e.getMessage());
     }
 
     filterChain.doFilter(request, response);
-  }
-
-  /**
-   * Extract JWT token from the HttpOnly cookie
-   */
-  private String extractJwtFromCookie(HttpServletRequest request) {
-    Cookie[] cookies = request.getCookies();
-    if (cookies != null) {
-      for (Cookie cookie : cookies) {
-        if ("jwt".equals(cookie.getName())) {
-          return cookie.getValue();
-        }
-      }
-    }
-    return null;
   }
 }
