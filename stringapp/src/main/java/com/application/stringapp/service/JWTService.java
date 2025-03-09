@@ -73,16 +73,16 @@ public class JWTService {
         }
 }
 
-    public String extractJwtFromCookie(HttpServletRequest request){
-        Cookie[] cookies=request.getCookies();
-        if(cookies!=null){
-            for(Cookie cookie : cookies){
-                if("jwt".equals(cookie.getName())){
-                    return cookie.getValue();
-                }
+public String extractJwtFromCookie(HttpServletRequest request) {
+    if (request.getCookies() != null) {
+        for (Cookie cookie : request.getCookies()) {
+            if ("jwt".equals(cookie.getName())) {
+                System.out.println("JWT Cookie Found: " + cookie.getValue()); // Debugging
+                return cookie.getValue();
             }
-
         }
-        return null;
     }
+    System.out.println("JWT Cookie Not Found");
+    return null;
+}
 }
