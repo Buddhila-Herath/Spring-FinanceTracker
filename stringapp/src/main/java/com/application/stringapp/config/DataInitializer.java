@@ -5,6 +5,7 @@ import org.springframework.boot.context.event.ApplicationReadyEvent;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
+import com.application.stringapp.entity.Role;
 import com.application.stringapp.entity.UserEntity;
 import com.application.stringapp.repository.UserRepository;
 
@@ -17,7 +18,7 @@ public class DataInitializer {
     @EventListener(ApplicationReadyEvent.class)
     public void initData() {
         if (userRepository.count() == 0) {  
-            UserEntity user = new UserEntity("John Doe", "john@example.com", "johndoe", "password123");
+            UserEntity user = new UserEntity("lude", "lude@example.com", "lude", "lude",Role.USER);
             userRepository.save(user);
             System.out.println("✅ User added to MongoDB!");
         } else {
