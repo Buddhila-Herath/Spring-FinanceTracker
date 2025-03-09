@@ -4,8 +4,8 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.regex.Pattern;
 
-import com.application.stringapp.entity.Role;
 
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -30,47 +30,35 @@ public class AuthService {
     private final AuthenticationManager authenticationManager;
     private final JWTService jwtService;
 
-    // getall users
-    public List<UserEntity> getAllUsers() {
-        return userRepository.findAll();
-    }
+    // Email Validation Pattern (must end with "@gmail.com")
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9._%+-]+@gmail\\.com$");
 
-    // get user by id
-    public UserEntity getUserById(String id) {
-        return userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-    }
-
-    // update user
-    public UserEntity updateUser(String id, RegisterRequstDTO updatedUser) {
-        UserEntity user = userRepository.findById(id)
-                .orElseThrow(() -> new RuntimeException("User not found"));
-
-        user.setName(updatedUser.getName());
-        user.setEmail(updatedUser.getEmail());
-        user.setUsername(updatedUser.getUsername());
-        user.setPassword(passwordEncoder.encode(updatedUser.getPassword()));
-
-        return userRepository.save(user);
-    }
-
-    // delete user
-    public void deleteUser(String id) {
-        if (!userRepository.existsById(id)) {
-            throw new RuntimeException("User not found");
+    // register
+    public RegisterresponseDTO register(RegisterRequstDTO req) {
+        // Validate email format
+        if (!EMAIL_PATTERN.matcher(req.getEmail()).matches()) {
+            return new RegisterresponseDTO(null, "Invalid email format. Must be a Gmail address (@gmail.com)", null,
+                    null, null);
         }
-        userRepository.deleteById(id);
-    }
 
-    // create user
-    public UserEntity createUser(RegisterRequstDTO userData) {
-        UserEntity newUser = new UserEntity(
-                userData.getName(),
-                userData.getEmail(),
+        // Validate password length
+        if (req.getPassword().length() < 5) {
+            return new RegisterresponseDTO(null, "Password must be at least 5 characters long", null, null, null);
+        }
+
+        if (isUserEnable(req.getUsername())) {
+            return new RegisterresponseDTO(null, "user already exist in the system", null, null, null);
+        }
+        UserEntity userData = this.createUser(req);
+        if (userData.getId() == null) {
+            return new RegisterresponseDTO(null, "system error", null, null, null);
+        }
+        return new RegisterresponseDTO(
+                "User registered Successfully ",
+                null,
                 userData.getUsername(),
-                passwordEncoder.encode(userData.getPassword()),
-                Role.USER);
-        return userRepository.save(newUser);
+                userData.getEmail(),
+                userData.getRole());
     }
 
     // login
@@ -97,21 +85,61 @@ public class AuthService {
         return new LoginResponseDTO(token, LocalDateTime.now(), null, "Token generated successfully");
     }
 
-    // register
-    public RegisterresponseDTO register(RegisterRequstDTO req) {
-        if (isUserEnable(req.getUsername())) {
-            return new RegisterresponseDTO(null, "user already axist in the system", null, null, null);
+    // create user
+    public UserEntity createUser(RegisterRequstDTO userData) {
+        UserEntity users = new UserEntity();
+
+        if (userData.getRole() == null || userData.getRole().isEmpty()) {
+            userData.setRole("User");
         }
-        UserEntity userData = this.createUser(req);
-        if (userData.getId() == null) {
-            return new RegisterresponseDTO(null, "system error", null, null, null);
+        users.setEmail(userData.getEmail());
+        users.setName(userData.getName());
+        users.setUsername(userData.getUsername());
+        users.setPassword(passwordEncoder.encode(userData.getPassword()));
+        users.setRole(userData.getRole());
+        return userRepository.save(users);
+    }
+
+    // Retrieve all users from the database (Admin only)
+    public List<UserEntity> getAllUsers() {
+        return userRepository.findAll();
+    }
+
+    // get user by id
+    public UserEntity getUserById(String id) {
+        return userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+    }
+
+    // update user
+    public UserEntity updateUser(String id, RegisterRequstDTO updatedUser) {
+        UserEntity user = userRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+
+        // Validate email format
+        if (!EMAIL_PATTERN.matcher(updatedUser.getEmail()).matches()) {
+            throw new RuntimeException("Invalid email format. Must be a Gmail address (@gmail.com)");
         }
-        return new RegisterresponseDTO(
-                "User registered Successfully ",
-                null,
-                userData.getUsername(),
-                userData.getEmail(),
-                userData.getRole());
+
+        // Validate password length
+        if (updatedUser.getPassword().length() < 5) {
+            throw new RuntimeException("Password must be at least 5 characters long");
+        }
+
+        user.setName(updatedUser.getName());
+        user.setEmail(updatedUser.getEmail());
+        user.setUsername(updatedUser.getUsername());
+        user.setPassword(passwordEncoder.encode(updatedUser.getPassword()));
+
+        return userRepository.save(user);
+    }
+
+    // delete user
+    public void deleteUser(String id) {
+        if (!userRepository.existsById(id)) {
+            throw new RuntimeException("User not found");
+        }
+        userRepository.deleteById(id);
     }
 
     private Boolean isUserEnable(String username) {

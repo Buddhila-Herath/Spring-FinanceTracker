@@ -1,7 +1,12 @@
+
 package com.application.stringapp.service;
 
-
+import com.application.stringapp.dto.TransactionDTO;
+import com.application.stringapp.entity.Budget;
+import com.application.stringapp.entity.Category;
 import com.application.stringapp.entity.Transaction;
+import com.application.stringapp.repository.BudgetRepository;
+import com.application.stringapp.repository.CategoryRepository;
 import com.application.stringapp.repository.TransactionRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -14,37 +19,66 @@ import java.util.Optional;
 public class TransactionService {
 
     private final TransactionRepository transactionRepository;
+    private final CategoryRepository categoryRepository;
+    private final BudgetRepository budgetRepository;
 
-    // Create a new transaction
-    public Transaction addTransaction(Transaction transaction) {
-        return transactionRepository.save(transaction);
+    public TransactionDTO addTransaction(Transaction transaction) {
+        // Validate category
+        Optional<Category> categoryOpt = categoryRepository.findById(transaction.getCategoryId());
+        if (categoryOpt.isEmpty()) {
+            throw new IllegalArgumentException("Invalid Category ID");
+        }
+
+        // Validate budget and update balance
+        Optional<Budget> budgetOpt = budgetRepository.findByUserIdAndCategory(transaction.getUserId(), categoryOpt.get());
+        if (budgetOpt.isPresent()) {
+            Budget budget = budgetOpt.get();
+            if ("Expense".equalsIgnoreCase(transaction.getType())) {
+                if (budget.getAmount().subtract(budget.getSpent()).compareTo(transaction.getAmount()) < 0) {
+                    throw new IllegalArgumentException("Insufficient Budget");
+                }
+                budget.setSpent(budget.getSpent().add(transaction.getAmount()));
+            } else {
+                budget.setAmount(budget.getAmount().add(transaction.getAmount()));
+            }
+            budgetRepository.save(budget);
+        } else {
+            throw new IllegalArgumentException("No budget found for this user and category");
+        }
+
+        // Save transaction
+        Transaction savedTransaction = transactionRepository.save(transaction);
+
+        return new TransactionDTO(
+            savedTransaction.getId(),
+            savedTransaction.getUserId(),
+            savedTransaction.getBudgetId(),
+            savedTransaction.getType(),
+            savedTransaction.getAmount(),
+            categoryOpt.get().getCategoryName(),
+            savedTransaction.getDescription(),
+            savedTransaction.getTags(),
+            savedTransaction.getDate(),
+            savedTransaction.isRecurring()
+        );
     }
 
-    // Get all transactions (Admin only)
     public List<Transaction> getAllTransactions() {
         return transactionRepository.findAll();
     }
 
-    // Get transactions for a specific user
     public List<Transaction> getTransactionsByUserId(String userId) {
         return transactionRepository.findByUserId(userId);
     }
 
-    // Update an existing transaction
     public Optional<Transaction> updateTransaction(String id, Transaction updatedTransaction) {
-        return transactionRepository.findById(id).map(transaction -> {
-            transaction.setType(updatedTransaction.getType());
-            transaction.setAmount(updatedTransaction.getAmount());
-            transaction.setCategory(updatedTransaction.getCategory());
-            transaction.setDescription(updatedTransaction.getDescription());
-            transaction.setTags(updatedTransaction.getTags());
-            transaction.setDate(updatedTransaction.getDate());
-            transaction.setRecurring(updatedTransaction.isRecurring());
-            return transactionRepository.save(transaction);
-        });
+        if (transactionRepository.existsById(id)) {
+            updatedTransaction.setId(id);
+            return Optional.of(transactionRepository.save(updatedTransaction));
+        }
+        return Optional.empty();
     }
 
-    // Delete a transaction by ID
     public void deleteTransaction(String id) {
         transactionRepository.deleteById(id);
     }

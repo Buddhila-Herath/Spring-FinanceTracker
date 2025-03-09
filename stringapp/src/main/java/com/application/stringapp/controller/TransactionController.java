@@ -1,10 +1,10 @@
 package com.application.stringapp.controller;
 
+import com.application.stringapp.dto.TransactionDTO;
 import com.application.stringapp.entity.Transaction;
 import com.application.stringapp.service.TransactionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.HashMap;
@@ -20,18 +20,16 @@ public class TransactionController {
     private final TransactionService transactionService;
 
     // Add a new transaction (Regular User)
-    @PostMapping
+    @PostMapping("/add")
     public ResponseEntity<Map<String, Object>> addTransaction(@RequestBody Transaction transaction) {
-        Transaction savedTransaction = transactionService.addTransaction(transaction);
+        TransactionDTO savedTransaction = transactionService.addTransaction(transaction);
         Map<String, Object> response = new HashMap<>();
         response.put("message", "Transaction added successfully!");
         response.put("transaction", savedTransaction);
         return ResponseEntity.ok(response);
     }
 
-    // Get all transactions (Admin Only)
-    @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
+    @GetMapping("/get-all-transaction")
     public ResponseEntity<Map<String, Object>> getAllTransactions() {
         List<Transaction> transactions = transactionService.getAllTransactions();
         Map<String, Object> response = new HashMap<>();
@@ -42,28 +40,25 @@ public class TransactionController {
 
     // Get transactions for the logged-in user
     @GetMapping("/{userId}")
-    @PreAuthorize("hasRole('USER') or hasRole('ADMIN')")
     public ResponseEntity<Map<String, Object>> getUserTransactions(@PathVariable String userId) {
         List<Transaction> transactions = transactionService.getTransactionsByUserId(userId);
         if (transactions.isEmpty()) {
             return ResponseEntity.status(404).body(Map.of("message", "No transactions found for this user."));
         }
         return ResponseEntity.ok(Map.of(
-            "message", "Transactions retrieved successfully!",
-            "transactions", transactions
-        ));
+                "message", "Transactions retrieved successfully!",
+                "transactions", transactions));
     }
 
     // Update a transaction
     @PutMapping("/{id}")
-    @PreAuthorize("hasRole('USER') or hasRole('ADMIN')")
-    public ResponseEntity<Map<String, Object>> updateTransaction(@PathVariable String id, @RequestBody Transaction updatedTransaction) {
+    public ResponseEntity<Map<String, Object>> updateTransaction(@PathVariable String id,
+            @RequestBody Transaction updatedTransaction) {
         Optional<Transaction> updated = transactionService.updateTransaction(id, updatedTransaction);
         if (updated.isPresent()) {
             return ResponseEntity.ok(Map.of(
-                "message", "Transaction updated successfully!",
-                "transaction", updated.get()
-            ));
+                    "message", "Transaction updated successfully!",
+                    "transaction", updated.get()));
         } else {
             return ResponseEntity.status(404).body(Map.of("message", "Transaction not found!"));
         }
@@ -71,7 +66,6 @@ public class TransactionController {
 
     // Delete a transaction
     @DeleteMapping("/{id}")
-    @PreAuthorize("hasRole('USER') or hasRole('ADMIN')")
     public ResponseEntity<Map<String, String>> deleteTransaction(@PathVariable String id) {
         Optional<Transaction> transaction = transactionService.getTransactionsByUserId(id).stream().findFirst();
         if (transaction.isPresent()) {
