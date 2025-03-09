@@ -1,4 +1,5 @@
 package com.application.stringapp.filter;
+
 import com.application.stringapp.entity.UserEntity;
 import com.application.stringapp.repository.UserRepository;
 import com.application.stringapp.service.JWTService;
@@ -27,20 +28,20 @@ public class JWTFilter extends OncePerRequestFilter {
 
   @Override
   protected void doFilterInternal(
-    @NonNull HttpServletRequest request,
-    @NonNull HttpServletResponse response,
-    @NonNull FilterChain filterChain
-  ) throws ServletException, IOException {
-    
-    String jwtToken = jwtService.extractJwtFromCookie(request);
+      @NonNull HttpServletRequest request,
+      @NonNull HttpServletResponse response,
+      @NonNull FilterChain filterChain) throws ServletException, IOException {
 
-    if (jwtToken == null || jwtToken.isEmpty()) {
+    String jwtToken = extractJwtFromCookie(request);
+
+    if (jwtToken == null) {
       filterChain.doFilter(request, response);
       return;
     }
 
     try {
       String username = jwtService.getusername(jwtToken);
+      // String id = jwtService.getUserId(jwtToken);
 
       if (username == null) {
         filterChain.doFilter(request, response);
@@ -55,28 +56,45 @@ public class JWTFilter extends OncePerRequestFilter {
 
       if (SecurityContextHolder.getContext().getAuthentication() == null) {
         UserDetails userDetails = User.builder()
-          .username(userData.getUsername())
-          .password(userData.getPassword())
-          .roles(userData.getRole())
-          .build();
+            .username(userData.getUsername())
+            .password(userData.getPassword())
+            .build();
 
-        UsernamePasswordAuthenticationToken authenticationToken =
-          new UsernamePasswordAuthenticationToken(
+        UsernamePasswordAuthenticationToken authenticationToken = new UsernamePasswordAuthenticationToken(
             userDetails,
             null,
-            userDetails.getAuthorities()
-          );
+            userDetails.getAuthorities());
 
         authenticationToken.setDetails(
-          new WebAuthenticationDetailsSource().buildDetails(request)
-        );
+            new WebAuthenticationDetailsSource().buildDetails(request));
         SecurityContextHolder.getContext().setAuthentication(authenticationToken);
       }
 
+      // Debugging logs
+      System.out.println("✅ JWT Filter: Authentication Successful");
+      System.out.println("🔹 JWT Token: " + jwtToken);
+      System.out.println("🔹 Username: " + username);
+      // System.out.println("🔹 User ID: " + id);
+
     } catch (Exception e) {
-      System.out.println(" JWT Filter: Authentication Failed - " + e.getMessage());
+      System.out.println("❌ JWT Filter: Authentication Failed - " + e.getMessage());
     }
 
     filterChain.doFilter(request, response);
+  }
+
+  /**
+   * Extract JWT token from the HttpOnly cookie
+   */
+  private String extractJwtFromCookie(HttpServletRequest request) {
+    Cookie[] cookies = request.getCookies();
+    if (cookies != null) {
+      for (Cookie cookie : cookies) {
+        if ("jwt".equals(cookie.getName())) {
+          return cookie.getValue();
+        }
+      }
+    }
+    return null;
   }
 }
