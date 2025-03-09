@@ -1,6 +1,5 @@
 package com.application.stringapp.entity;
 
-
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -20,13 +19,15 @@ public class Transaction {
     @Id
     private String id;
 
-    private String userId; // Reference to User
+    private String userId;  // Reference to User
+
+    private String budgetId;  // Reference to Budget
 
     private String type; // "Income" or "Expense"
 
     private BigDecimal amount;
 
-    private String category; // E.g., Food, Transport, Entertainment
+    private String categoryId; // Reference to Category
 
     private String description;
 

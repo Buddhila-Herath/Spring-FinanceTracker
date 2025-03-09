@@ -28,38 +28,7 @@ public class SecurityConfig {
     private final UserRepository userRepository;
     private final JWTFilter jwtFilter;
 
-    // @Bean
-    // public SecurityFilterChain securityFilterChain(HttpSecurity
-    // httpSecurity)throws Exception{
-    // return httpSecurity
-    // .csrf(c->c.disable())
-    // .sessionManagement(s->s.
-    // sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-    // .authorizeHttpRequests(r->r
-    // .requestMatchers("/login","api/v1/auth/login","api/v1/auth/register").permitAll()
-    // .anyRequest().authenticated()
-    // )
-    // .addFilterBefore(jwtFilter,UsernamePasswordAuthenticationFilter.class)
-    // .authenticationProvider(authenticationProvider())
-    // .build();
-    // }
-
-    // @Bean
-    // public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity,
-    // DaoAuthenticationProvider authenticationProvider) throws Exception {
-    // return httpSecurity
-    // .csrf(c -> c.disable())
-    // .sessionManagement(s ->
-    // s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-    // .authorizeHttpRequests(r -> r
-    // .requestMatchers("/login", "api/v1/auth/login",
-    // "api/v1/auth/register").permitAll()
-    // .anyRequest().authenticated()
-    // )
-    // .authenticationProvider(authenticationProvider)
-    // .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
-    // .build();
-    // }
+   
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity,
             DaoAuthenticationProvider authenticationProvider) throws Exception {
@@ -68,20 +37,14 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/login", "api/v1/auth/login", "api/v1/auth/register").permitAll()
-                        .requestMatchers("/admin/**").hasAuthority("ADMIN") // 👈 Admin-only access
+                        .requestMatchers("/admin/**").hasAuthority("ADMIN") //  Admin-only access
                         .anyRequest().authenticated())
-                .authenticationProvider(authenticationProvider) // 👈 Keep authentication provider
+                .authenticationProvider(authenticationProvider) //  Keep authentication provider
                 .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
                 .build();
     }
 
-    // @Bean
-    // public DaoAuthenticationProvider authenticationProvider(){
-    // DaoAuthenticationProvider provider=new DaoAuthenticationProvider();
-    // provider.setUserDetailsService(userDetailsService());
-    // provider.setPasswordEncoder(passwordEncoder());
-    // return provider;
-    // }
+    
 
     @Bean
     public DaoAuthenticationProvider authenticationProvider(UserDetailsService userDetailsService,
