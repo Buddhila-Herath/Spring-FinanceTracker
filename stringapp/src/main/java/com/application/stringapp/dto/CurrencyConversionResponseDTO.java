@@ -13,4 +13,6 @@ public class CurrencyConversionResponseDTO {
     private String toCurrency;
     private BigDecimal amount;
     private BigDecimal convertedAmount;
+    private BigDecimal exchangeRate;
+    private String timestamp;
 }

@@ -9,6 +9,7 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 // This class represents the Category entity stored in MongoDB
 @Data
+
 @AllArgsConstructor
 @NoArgsConstructor
 @Document(collection = "categories")

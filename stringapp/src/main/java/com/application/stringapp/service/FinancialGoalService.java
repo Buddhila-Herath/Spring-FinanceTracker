@@ -1,5 +1,3 @@
-
-// 3️⃣ Financial Goal Service
 package com.application.stringapp.service;
 
 import com.application.stringapp.entity.FinancialGoal;
@@ -34,6 +32,13 @@ public class FinancialGoalService {
     }
 
     /**
+     * Retrieve all financial goals.
+     */
+    public List<FinancialGoal> getAllGoals() {
+        return financialGoalRepository.findAll();
+    }
+
+    /**
      * Update the saved amount for a goal and mark it as achieved if the target is met.
      */
     public Optional<FinancialGoal> updateGoalProgress(String goalId, BigDecimal amount) {
@@ -44,5 +49,17 @@ public class FinancialGoalService {
             }
             return financialGoalRepository.save(goal);
         });
+    }
+
+    /**
+     * Delete a financial goal by ID.
+     * @return true if deleted, false if goal not found.
+     */
+    public boolean deleteGoal(String goalId) {
+        if (financialGoalRepository.existsById(goalId)) {
+            financialGoalRepository.deleteById(goalId);
+            return true;
+        }
+        return false;
     }
 }
