@@ -21,8 +21,14 @@ public class TransactionService {
     private final TransactionRepository transactionRepository;
     private final CategoryRepository categoryRepository;
     private final BudgetRepository budgetRepository;
+    private final JWTService jwtService;
 
-    public TransactionDTO addTransaction(Transaction transaction) {
+    public TransactionDTO addTransaction(Transaction transaction, String userIdFromJwt) {
+        // Ensure that the provided userId matches the userId in the JWT
+        // if (!transaction.getUserId().equals(userIdFromJwt)) {
+        //     throw new IllegalArgumentException("User ID does not match the logged-in user.");
+        // }
+
         // Validate category
         Optional<Category> categoryOpt = categoryRepository.findById(transaction.getCategoryId());
         if (categoryOpt.isEmpty()) {
