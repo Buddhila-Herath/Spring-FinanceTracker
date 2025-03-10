@@ -67,17 +67,27 @@ public class AuthController {
 
     // getUserById
     @GetMapping("find-user/{id}")
-    public ResponseEntity<UserEntity> getUserById(@PathVariable String id) {
-        UserEntity user = authService.getUserById(id);
-        return ResponseEntity.ok(user);
+    public ResponseEntity<?> getUserById(@PathVariable String id) {
+        try {
+            UserEntity user = authService.getUserById(id);
+            return ResponseEntity.ok(user);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).body(e.getMessage());
+        }
     }
+    
 
     // update user
     @PutMapping("update/{id}")
-    public ResponseEntity<UserEntity> updateUser(@PathVariable String id, @RequestBody RegisterRequstDTO updatedUser) {
-        UserEntity user = authService.updateUser(id, updatedUser);
-        return ResponseEntity.ok(user);
+    public ResponseEntity<?> updateUser(@PathVariable String id, @RequestBody RegisterRequstDTO updatedUser) {
+        try {
+            UserEntity user = authService.updateUser(id, updatedUser);
+            return ResponseEntity.ok(user);
+        } catch (RuntimeException e) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(e.getMessage());
+        }
     }
+    
 
     // delete user
     @DeleteMapping("delete/{id}")
