@@ -3,6 +3,8 @@ package com.application.stringapp.controller;
 import com.application.stringapp.entity.Budget;
 import com.application.stringapp.service.BudgetService;
 import lombok.AllArgsConstructor;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -59,31 +61,45 @@ public class BudgetController {
             ));
         }
     }
-
-    @DeleteMapping("delete/{id}")
-    public ResponseEntity<Map<String, String>> deleteBudget(@PathVariable String id) {
-        budgetService.deleteBudget(id);
+@DeleteMapping("delete/{id}")
+public ResponseEntity<Map<String, String>> deleteBudget(@PathVariable String id) {
+    try {
+        budgetService.deleteBudget(id);  // Call to delete the budget
         return ResponseEntity.ok(Map.of("message", "Budget deleted successfully!"));
+    } catch (IllegalArgumentException e) {
+        // Return 404 if the budget was not found
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", e.getMessage()));
     }
+}
 
-    @PostMapping("/track")
-    public ResponseEntity<Map<String, Object>> trackSpending(
-            @RequestParam String userId,
-            @RequestParam String categoryName,
-            @RequestParam BigDecimal amount) {
-        try {
-            Optional<Budget> updatedBudget = budgetService.updateSpentAmount(userId, categoryName, amount);
 
-            return updatedBudget.map(budget -> ResponseEntity.ok(Map.of(
+@PostMapping("/track")
+public ResponseEntity<Map<String, Object>> trackSpending(
+        @RequestParam String userId,
+        @RequestParam String categoryName,
+        @RequestParam BigDecimal amount) {
+    try {
+        // Validate that the amount is positive
+        if (amount.compareTo(BigDecimal.ZERO) <= 0) {
+            return ResponseEntity.badRequest().body(Map.of(
+                    "error", "Amount must be greater than zero."));
+        }
+
+        // Call the service to update spending
+        Optional<Budget> updatedBudget = budgetService.updateSpentAmount(userId, categoryName, amount);
+
+        // Return response based on whether the budget was updated or not
+        return updatedBudget.map(budget -> ResponseEntity.ok(Map.of(
                 "message", "Spending updated successfully!",
                 "budget", budget
-            ))).orElseGet(() -> ResponseEntity.status(404).body(Map.of(
+        ))).orElseGet(() -> ResponseEntity.status(404).body(Map.of(
                 "message", "Budget not found for this category!"
-            )));
-        } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body(Map.of(
+        )));
+    } catch (IllegalArgumentException e) {
+        return ResponseEntity.badRequest().body(Map.of(
                 "error", e.getMessage()
-            ));
-        }
+        ));
     }
+}
+
 }

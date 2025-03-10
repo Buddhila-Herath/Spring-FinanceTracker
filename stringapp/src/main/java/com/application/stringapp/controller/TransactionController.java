@@ -29,17 +29,8 @@ public class TransactionController {
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/get-all-transaction")
-    public ResponseEntity<Map<String, Object>> getAllTransactions() {
-        List<Transaction> transactions = transactionService.getAllTransactions();
-        Map<String, Object> response = new HashMap<>();
-        response.put("message", "Transactions retrieved successfully!");
-        response.put("transactions", transactions);
-        return ResponseEntity.ok(response);
-    }
-
     // Get transactions for the logged-in user
-    @GetMapping("/{userId}")
+    @GetMapping("get-transaction/{userId}")
     public ResponseEntity<Map<String, Object>> getUserTransactions(@PathVariable String userId) {
         List<Transaction> transactions = transactionService.getTransactionsByUserId(userId);
         if (transactions.isEmpty()) {
@@ -49,9 +40,19 @@ public class TransactionController {
                 "message", "Transactions retrieved successfully!",
                 "transactions", transactions));
     }
+    
+    @GetMapping("/get-all-transaction")
+    public ResponseEntity<Map<String, Object>> getAllTransactions() {
+        List<Transaction> transactions = transactionService.getAllTransactions();
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", "Transactions retrieved successfully!");
+        response.put("transactions", transactions);
+        return ResponseEntity.ok(response);
+    }
+
 
     // Update a transaction
-    @PutMapping("/{id}")
+    @PutMapping("update/{id}")
     public ResponseEntity<Map<String, Object>> updateTransaction(@PathVariable String id,
             @RequestBody Transaction updatedTransaction) {
         Optional<Transaction> updated = transactionService.updateTransaction(id, updatedTransaction);
@@ -65,7 +66,7 @@ public class TransactionController {
     }
 
     // Delete a transaction
-    @DeleteMapping("/{id}")
+    @DeleteMapping("delete/{id}")
     public ResponseEntity<Map<String, String>> deleteTransaction(@PathVariable String id) {
         Optional<Transaction> transaction = transactionService.getTransactionsByUserId(id).stream().findFirst();
         if (transaction.isPresent()) {

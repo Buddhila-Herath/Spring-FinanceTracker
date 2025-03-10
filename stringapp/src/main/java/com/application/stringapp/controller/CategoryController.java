@@ -4,7 +4,6 @@ import com.application.stringapp.entity.Category;
 import com.application.stringapp.service.CategoryService;
 import com.application.stringapp.service.JWTService;
 
-import jakarta.servlet.http.HttpServlet;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -14,9 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 
-import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
 
 @RestController
 @RequestMapping("/api/v1/categories")
