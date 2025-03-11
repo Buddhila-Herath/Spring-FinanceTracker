@@ -1,65 +1,131 @@
-
-// 6️⃣ Financial Report Controller
 package com.application.stringapp.controller;
 
 import com.application.stringapp.service.FinancialReportService;
+import com.application.stringapp.service.JWTService;
 import lombok.AllArgsConstructor;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
+import jakarta.servlet.http.HttpServletRequest;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.Map;
 
 /**
- * Controller for financial report endpoints with category filtering and budget
- * notifications.
+ * Enhanced controller for financial report endpoints with comprehensive reporting capabilities.
  */
 @RestController
 @RequestMapping("/api/v1/reports")
 @AllArgsConstructor
 public class FinancialReportController {
     private final FinancialReportService financialReportService;
+    private final JWTService jwtService;
 
     /**
-     * Get income vs expense summary for a user.
+     * Get income vs expense summary for the authenticated user.
      */
-    @GetMapping("/summary/{userId}")
-    public ResponseEntity<Map<String, BigDecimal>> getIncomeExpenseSummary(@PathVariable String userId) {
-        return ResponseEntity.ok(financialReportService.getIncomeExpenseSummary(userId));
+    @GetMapping("/summary")
+    public ResponseEntity<Map<String, Object>> getIncomeExpenseSummary(HttpServletRequest request) {
+        String userIdFromJwt = jwtService.getusername(jwtService.extractJwtFromCookie(request));
+        
+        if (userIdFromJwt == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized access"));
+        }
+        
+        Map<String, Object> summary = financialReportService.getIncomeExpenseSummary(userIdFromJwt);
+        return ResponseEntity.ok(summary);
     }
 
     /**
-     * Get spending trends for a user between a given date range.
+     * Get spending trends for the authenticated user between a given date range.
      */
-    @GetMapping("/trends/{userId}")
-    public ResponseEntity<Map<LocalDate, BigDecimal>> getSpendingTrends(
-            @PathVariable String userId,
-            @RequestParam LocalDate startDate,
-            @RequestParam LocalDate endDate) {
-        return ResponseEntity.ok(financialReportService.getSpendingTrends(userId, startDate, endDate));
+    @GetMapping("/trends")
+    public ResponseEntity<Map<String, Object>> getSpendingTrends(
+            HttpServletRequest request,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate) {
+        
+        String userIdFromJwt = jwtService.getusername(jwtService.extractJwtFromCookie(request));
+        
+        if (userIdFromJwt == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized access"));
+        }
+        
+        // Default to current month if dates not provided
+        LocalDate now = LocalDate.now();
+        if (startDate == null) {
+            startDate = now.withDayOfMonth(1); // First day of current month
+        }
+        if (endDate == null) {
+            endDate = now; // Current date
+        }
+        
+        Map<String, Object> trends = financialReportService.getSpendingTrends(userIdFromJwt, startDate, endDate);
+        return ResponseEntity.ok(trends);
     }
 
     /**
-     * Get total expenses for a user filtered by category.
+     * Get expenses grouped by category for the authenticated user.
      */
-    @GetMapping("/expenses/category/{userId}")
+    @GetMapping("/expenses-by-category")
+    public ResponseEntity<Map<String, Object>> getExpensesByCategory(HttpServletRequest request) {
+        String userIdFromJwt = jwtService.getusername(jwtService.extractJwtFromCookie(request));
+        
+        if (userIdFromJwt == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized access"));
+        }
+        
+        Map<String, Object> categoryExpenses = financialReportService.getExpensesByCategory(userIdFromJwt);
+        return ResponseEntity.ok(categoryExpenses);
+    }
+
+    /**
+     * Get total expenses for a specific category.
+     */
+    @GetMapping("/category-total/{categoryId}")
     public ResponseEntity<Map<String, Object>> getTotalExpenseByCategory(
-            @PathVariable String userId, @RequestParam String category) {
-        BigDecimal totalExpense = financialReportService.getTotalExpenseByCategory(userId, category);
-        return ResponseEntity.ok(Map.of(
-                "message", "Total expense retrieved successfully!",
-                "category", category,
-                "totalExpense", totalExpense));
+            HttpServletRequest request,
+            @PathVariable String categoryId) {
+        
+        String userIdFromJwt = jwtService.getusername(jwtService.extractJwtFromCookie(request));
+        
+        if (userIdFromJwt == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized access"));
+        }
+        
+        BigDecimal total = financialReportService.getTotalExpenseByCategory(userIdFromJwt, categoryId);
+        return ResponseEntity.ok(Map.of("categoryId", categoryId, "totalExpense", total));
     }
 
     /**
-     * Check budget status for a user in a given category.
+     * Check budget status for the authenticated user.
      */
-    @GetMapping("/budget/status/{userId}")
-    public ResponseEntity<Map<String, String>> checkBudgetStatus(
-            @PathVariable String userId, @RequestParam String category) {
-        String statusMessage = financialReportService.checkBudgetStatus(userId, category);
-        return ResponseEntity.ok(Map.of("message", statusMessage));
+    @GetMapping("/budget-status")
+    public ResponseEntity<Map<String, Object>> checkBudgetStatus(HttpServletRequest request) {
+        String userIdFromJwt = jwtService.getusername(jwtService.extractJwtFromCookie(request));
+        
+        if (userIdFromJwt == null) {
+            return ResponseEntity.status(401).body(Map.of("error", "Unauthorized access"));
+        }
+        
+        Map<String, Object> budgetStatus = financialReportService.checkBudgetStatus(userIdFromJwt);
+        return ResponseEntity.ok(budgetStatus);
     }
+
+    /**
+     * Generate a monthly forecast based on transaction history.
+     */
+    // @GetMapping("/forecast")
+    // public ResponseEntity<Map<String, Object>> generateMonthlyForecast(HttpServletRequest request) {
+    //     String userIdFromJwt = jwtService.getusername(jwtService.extractJwtFromCookie(request));
+        
+    //     if (userIdFromJwt == null) {
+    //         return ResponseEntity.status(401).body(Map.of("error", "Unauthorized access"));
+    //     }
+        
+    //     Map<String, Object> forecast = financialReportService.generateMonthlyForecast(userIdFromJwt);
+    //     return ResponseEntity.ok(forecast);
+    // }
+
+
 }
