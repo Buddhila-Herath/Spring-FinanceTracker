@@ -1,8 +1,5 @@
 package com.application.stringapp.dto;
 
-import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.index.Indexed;
-
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
@@ -16,6 +13,8 @@ public class RegisterRequstDTO {
     private String email;
     private String username;
     private String password;
+    private String role;
+
 }
 
 

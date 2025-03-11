@@ -1,12 +1,9 @@
 package com.application.stringapp.config;
 
-import java.security.Provider;
-
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -20,11 +17,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import com.application.stringapp.filter.JWTFilter;
 import com.application.stringapp.repository.UserRepository;
 import com.application.stringapp.service.MyUserDetailsService;
-
 import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
 
 @Configuration
 @EnableWebSecurity
@@ -35,67 +28,45 @@ public class SecurityConfig {
     private final UserRepository userRepository;
     private final JWTFilter jwtFilter;
 
-    // @Bean
-    // public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity)throws Exception{
-    //    return httpSecurity
-    //         .csrf(c->c.disable())
-    //         .sessionManagement(s->s.
-    //             sessionCreationPolicy(SessionCreationPolicy.STATELESS))    
-    //         .authorizeHttpRequests(r->r
-    //             .requestMatchers("/login","api/v1/auth/login","api/v1/auth/register").permitAll()
-    //             .anyRequest().authenticated()
-    //             )
-    //         .addFilterBefore(jwtFilter,UsernamePasswordAuthenticationFilter.class)
-    //         .authenticationProvider(authenticationProvider())
-    //         .build();
-    // }
-
+   
     @Bean
-    public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity, DaoAuthenticationProvider authenticationProvider) throws Exception {
+    public SecurityFilterChain securityFilterChain(HttpSecurity httpSecurity,
+            DaoAuthenticationProvider authenticationProvider) throws Exception {
         return httpSecurity
-            .csrf(c -> c.disable())
-            .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
-            .authorizeHttpRequests(r -> r
-                .requestMatchers("/login", "api/v1/auth/login", "api/v1/auth/register").permitAll()
-                .anyRequest().authenticated()
-            )
-            .authenticationProvider(authenticationProvider)
-            .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
-            .build();
+                .csrf(csrf -> csrf.disable())
+                .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/login", "api/v1/auth/login", "api/v1/auth/register").permitAll()
+                        .requestMatchers("/admin/**").hasAuthority("ADMIN") //  Admin-only access
+                        .anyRequest().authenticated())
+                .authenticationProvider(authenticationProvider) //  Keep authentication provider
+                .addFilterBefore(jwtFilter, UsernamePasswordAuthenticationFilter.class)
+                .build();
     }
+
     
-    // @Bean
-    // public DaoAuthenticationProvider authenticationProvider(){
-    //     DaoAuthenticationProvider provider=new DaoAuthenticationProvider();
-    //     provider.setUserDetailsService(userDetailsService());
-    //     provider.setPasswordEncoder(passwordEncoder());
-    //     return provider;
-    // }
-
-
 
     @Bean
-public DaoAuthenticationProvider authenticationProvider(UserDetailsService userDetailsService, PasswordEncoder passwordEncoder) {
-    DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
-    authProvider.setUserDetailsService(userDetailsService);
-    authProvider.setPasswordEncoder(passwordEncoder);
-    return authProvider;
-}
+    public DaoAuthenticationProvider authenticationProvider(UserDetailsService userDetailsService,
+            PasswordEncoder passwordEncoder) {
+        DaoAuthenticationProvider authProvider = new DaoAuthenticationProvider();
+        authProvider.setUserDetailsService(userDetailsService);
+        authProvider.setPasswordEncoder(passwordEncoder);
+        return authProvider;
+    }
 
     @Bean
-        public PasswordEncoder passwordEncoder() {
-            return new BCryptPasswordEncoder(12);
-        }
- 
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder(12);
+    }
 
     @Bean
-    public UserDetailsService userDetailsService(){
+    public UserDetailsService userDetailsService() {
         return new MyUserDetailsService(userRepository);
     }
 
-    @Bean 
-    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception{
+    @Bean
+    public AuthenticationManager authenticationManager(AuthenticationConfiguration configuration) throws Exception {
         return configuration.getAuthenticationManager();
     }
-    }
-
+}

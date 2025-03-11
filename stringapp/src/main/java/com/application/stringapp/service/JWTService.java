@@ -10,6 +10,8 @@ import org.springframework.stereotype.Service;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
 
 @Service
 public class JWTService {
@@ -44,6 +46,12 @@ public class JWTService {
        return data.getSubject();
     }
 
+    public String getUserRole(String token){
+        Claims data = getTokenData(token);
+
+        if(data==null) return null;
+        return data.get("role",String.class);
+    }
 
     public Object getFieldFromToken(String token,String key){
         Claims data= getTokenData(token);
@@ -64,4 +72,18 @@ public class JWTService {
             return null;
         }
 }
+
+public String extractJwtFromCookie(HttpServletRequest request) {
+    if (request.getCookies() != null) {
+        for (Cookie cookie : request.getCookies()) {
+            if ("jwt".equals(cookie.getName())) {
+                System.out.println("JWT Cookie Found: " + cookie.getValue()); // Debugging
+                return cookie.getValue();
+            }
+        }
+    }
+    System.out.println("JWT Cookie Not Found");
+    return null;
 }
+}
+
