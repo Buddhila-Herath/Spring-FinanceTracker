@@ -20,7 +20,7 @@ public class FinancialGoal {
     @Id
     private String id;
     private String userId; // Reference to the user
-    private String name; // Goal name (e.g., "Save for a car")
+    private String goal; // Goal name (e.g., "Save for a car")
     private BigDecimal targetAmount; // Amount to save
     private BigDecimal savedAmount = BigDecimal.ZERO; // Current saved amount
     private LocalDate targetDate; // Deadline for the goal

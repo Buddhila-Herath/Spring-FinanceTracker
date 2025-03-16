@@ -112,20 +112,7 @@ public class FinancialReportController {
         return ResponseEntity.ok(budgetStatus);
     }
 
-    /**
-     * Generate a monthly forecast based on transaction history.
-     */
-    // @GetMapping("/forecast")
-    // public ResponseEntity<Map<String, Object>> generateMonthlyForecast(HttpServletRequest request) {
-    //     String userIdFromJwt = jwtService.getusername(jwtService.extractJwtFromCookie(request));
-        
-    //     if (userIdFromJwt == null) {
-    //         return ResponseEntity.status(401).body(Map.of("error", "Unauthorized access"));
-    //     }
-        
-    //     Map<String, Object> forecast = financialReportService.generateMonthlyForecast(userIdFromJwt);
-    //     return ResponseEntity.ok(forecast);
-    // }
+    
 
 
 }

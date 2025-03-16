@@ -4,7 +4,6 @@ import com.application.stringapp.entity.FinancialGoal;
 import com.application.stringapp.repository.FinancialGoalRepository;
 import com.application.stringapp.service.FinancialGoalService;
 
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -39,7 +38,7 @@ class FinancialGoalServiceTest {
         when(financialGoalRepository.save(sampleGoal)).thenReturn(sampleGoal);
         FinancialGoal createdGoal = financialGoalService.createGoal(sampleGoal);
         assertNotNull(createdGoal);
-        assertEquals("Buy a car", createdGoal.getName());
+        assertEquals("Buy a car", createdGoal.getUserId());
     }
 
     @Test

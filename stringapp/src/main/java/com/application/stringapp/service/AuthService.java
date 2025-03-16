@@ -4,6 +4,9 @@ import java.time.LocalDateTime;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+//email service
+
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 import org.springframework.security.authentication.AuthenticationManager;
@@ -28,6 +31,9 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JWTService jwtService;
+
+    //email service
+    private final EmailService emailService;
 
     // Email Validation Pattern (must end with "@gmail.com")
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[A-Za-z0-9._%+-]+@gmail\\.com$");
@@ -55,10 +61,22 @@ public class AuthService {
         if (isUserEnable(req.getUsername())) {
             return new RegisterresponseDTO(null, "user already exist in the system", null, null, null);
         }
+        
         UserEntity userData = this.createUser(req);
         if (userData.getId() == null) {
             return new RegisterresponseDTO(null, "system error", null, null, null);
         }
+
+        //email service
+        try {
+            emailService.sendWelcomeEmail(userData.getEmail(), userData.getName(), userData.getUsername());
+            System.out.println("Welcome email sent to: " + userData.getEmail());
+        } catch (Exception e) {
+            System.out.println("Failed to send welcome email: " + e.getMessage());
+            // Continue with registration even if email fails
+        }
+
+
         return new RegisterresponseDTO(
                 "User registered Successfully ",
                 null,
