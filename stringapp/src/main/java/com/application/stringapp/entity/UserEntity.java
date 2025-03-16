@@ -28,14 +28,4 @@ public class UserEntity {
 
     private String role;
 
-    // // Custom Constructor without 'id' for creating new users
-    // public UserEntity(String name, String email, String username, String password, String role) {
-    //     this.name = name;
-    //     this.email = email;
-    //     this.username = username;
-    //     this.password = password;
-    //     this.role = role;
-
-    // }
-
 }

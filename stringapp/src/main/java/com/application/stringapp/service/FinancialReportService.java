@@ -18,7 +18,8 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 /**
- * Enhanced service layer for generating comprehensive financial reports with trends,
+ * Enhanced service layer for generating comprehensive financial reports with
+ * trends,
  * filtering options, and budget notifications.
  */
 @AllArgsConstructor
@@ -45,19 +46,19 @@ public class FinancialReportService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal netSavings = totalIncome.subtract(totalExpense);
-        
+
         // Calculate savings rate as a percentage if income is not zero
         BigDecimal savingsRate = BigDecimal.ZERO;
         if (totalIncome.compareTo(BigDecimal.ZERO) > 0) {
             savingsRate = netSavings.multiply(new BigDecimal("100"))
-                .divide(totalIncome, 2, RoundingMode.HALF_UP);
+                    .divide(totalIncome, 2, RoundingMode.HALF_UP);
         }
 
         // Get transaction count
         long incomeTransactionCount = transactions.stream()
                 .filter(t -> "Income".equalsIgnoreCase(t.getType()))
                 .count();
-                
+
         long expenseTransactionCount = transactions.stream()
                 .filter(t -> "Expense".equalsIgnoreCase(t.getType()))
                 .count();
@@ -70,7 +71,7 @@ public class FinancialReportService {
         result.put("incomeTransactionCount", incomeTransactionCount);
         result.put("expenseTransactionCount", expenseTransactionCount);
         result.put("totalTransactionCount", transactions.size());
-        
+
         return result;
     }
 
@@ -124,24 +125,22 @@ public class FinancialReportService {
         Map<String, BigDecimal> expensesByMonth = groupTransactionsByMonth(
                 filteredTransactions.stream()
                         .filter(t -> "Expense".equalsIgnoreCase(t.getType()))
-                        .collect(Collectors.toList())
-        );
+                        .collect(Collectors.toList()));
 
         Map<String, BigDecimal> incomeByMonth = groupTransactionsByMonth(
                 filteredTransactions.stream()
                         .filter(t -> "Income".equalsIgnoreCase(t.getType()))
-                        .collect(Collectors.toList())
-        );
+                        .collect(Collectors.toList()));
 
         // Calculate average daily spending
         BigDecimal totalExpenses = filteredTransactions.stream()
                 .filter(t -> "Expense".equalsIgnoreCase(t.getType()))
                 .map(Transaction::getAmount)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-                
+
         long daysBetween = endDate.toEpochDay() - startDate.toEpochDay() + 1;
-        BigDecimal avgDailySpending = daysBetween > 0 
-                ? totalExpenses.divide(new BigDecimal(daysBetween), 2, RoundingMode.HALF_UP) 
+        BigDecimal avgDailySpending = daysBetween > 0
+                ? totalExpenses.divide(new BigDecimal(daysBetween), 2, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO;
 
         // Prepare result
@@ -154,7 +153,7 @@ public class FinancialReportService {
         result.put("incomeByMonth", incomeByMonth);
         result.put("averageDailySpending", avgDailySpending);
         result.put("dateRange", Map.of("startDate", startDate, "endDate", endDate, "daysCovered", daysBetween));
-        
+
         return result;
     }
 
@@ -181,31 +180,31 @@ public class FinancialReportService {
      */
     public Map<String, Object> getExpensesByCategory(String userId) {
         List<Transaction> transactions = transactionRepository.findByUserId(userId);
-        
+
         // Create a map to store total expenses by category
         Map<String, BigDecimal> expensesByCategory = new HashMap<>();
-        
+
         // Calculate total expenses for each category
         for (Transaction transaction : transactions) {
             if ("Expense".equalsIgnoreCase(transaction.getType())) {
                 String categoryId = transaction.getCategoryId();
                 String categoryName = getCategoryName(categoryId);
-                
+
                 // Add the transaction amount to the corresponding category
                 expensesByCategory.merge(categoryName, transaction.getAmount(), BigDecimal::add);
             }
         }
-        
+
         // Calculate percentage of total expenses for each category
         BigDecimal totalExpenses = expensesByCategory.values().stream()
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        
+
         List<Map<String, Object>> categoryDetails = new ArrayList<>();
         for (Map.Entry<String, BigDecimal> entry : expensesByCategory.entrySet()) {
             Map<String, Object> categoryDetail = new HashMap<>();
             categoryDetail.put("category", entry.getKey());
             categoryDetail.put("amount", entry.getValue());
-            
+
             if (totalExpenses.compareTo(BigDecimal.ZERO) > 0) {
                 BigDecimal percentage = entry.getValue()
                         .multiply(new BigDecimal("100"))
@@ -214,21 +213,21 @@ public class FinancialReportService {
             } else {
                 categoryDetail.put("percentage", BigDecimal.ZERO);
             }
-            
+
             categoryDetails.add(categoryDetail);
         }
-        
+
         // Sort by amount (highest first)
         categoryDetails.sort((a, b) -> {
             BigDecimal aAmount = (BigDecimal) a.get("amount");
             BigDecimal bAmount = (BigDecimal) b.get("amount");
             return bAmount.compareTo(aAmount);
         });
-        
+
         Map<String, Object> result = new HashMap<>();
         result.put("categoryDetails", categoryDetails);
         result.put("totalExpenses", totalExpenses);
-        
+
         return result;
     }
 
@@ -249,24 +248,24 @@ public class FinancialReportService {
         List<Budget> budgets = budgetRepository.findByUserId(userId);
         Map<String, Object> result = new HashMap<>();
         List<Map<String, Object>> budgetStatuses = new ArrayList<>();
-        
+
         for (Budget budget : budgets) {
             Category category = budget.getCategory();
             if (category != null) {
                 String categoryId = category.getId();
                 String categoryName = category.getCategoryName();
-                
+
                 BigDecimal totalSpent = getTotalExpenseByCategory(userId, categoryId);
                 BigDecimal budgetAmount = budget.getAmount();
                 BigDecimal remainingBudget = budgetAmount.subtract(totalSpent);
-                
+
                 // Calculate percentage used
                 BigDecimal percentageUsed = BigDecimal.ZERO;
                 if (budgetAmount.compareTo(BigDecimal.ZERO) > 0) {
                     percentageUsed = totalSpent.multiply(new BigDecimal("100"))
                             .divide(budgetAmount, 2, RoundingMode.HALF_UP);
                 }
-                
+
                 // Determine status message and alert level
                 String statusMessage;
                 String alertLevel;
@@ -283,7 +282,7 @@ public class FinancialReportService {
                     statusMessage = "Budget is within safe limits.";
                     alertLevel = "success";
                 }
-                
+
                 Map<String, Object> budgetStatus = new HashMap<>();
                 budgetStatus.put("category", categoryName);
                 budgetStatus.put("categoryId", categoryId);
@@ -296,31 +295,31 @@ public class FinancialReportService {
                 budgetStatus.put("startDate", budget.getStartDate());
                 budgetStatus.put("endDate", budget.getEndDate());
                 budgetStatus.put("currency", budget.getCurrency());
-                
+
                 budgetStatuses.add(budgetStatus);
             }
         }
-        
+
         // Sort budget statuses by percentage used (highest first)
         budgetStatuses.sort((a, b) -> {
             BigDecimal aPercentage = (BigDecimal) a.get("percentageUsed");
             BigDecimal bPercentage = (BigDecimal) b.get("percentageUsed");
             return bPercentage.compareTo(aPercentage);
         });
-        
+
         result.put("budgetStatuses", budgetStatuses);
-        
+
         // Add overall budget health
         boolean anyExceededBudgets = budgetStatuses.stream()
                 .anyMatch(status -> ((BigDecimal) status.get("percentageUsed")).compareTo(new BigDecimal("100")) > 0);
-        
+
         boolean anyNearingBudgets = budgetStatuses.stream()
                 .anyMatch(status -> {
                     BigDecimal percentage = (BigDecimal) status.get("percentageUsed");
-                    return percentage.compareTo(new BigDecimal("80")) >= 0 && 
-                           percentage.compareTo(new BigDecimal("100")) <= 0;
+                    return percentage.compareTo(new BigDecimal("80")) >= 0 &&
+                            percentage.compareTo(new BigDecimal("100")) <= 0;
                 });
-        
+
         String overallStatus;
         String overallAlertLevel;
         if (anyExceededBudgets) {
@@ -333,138 +332,145 @@ public class FinancialReportService {
             overallStatus = "Good: All budgets are within limits.";
             overallAlertLevel = "success";
         }
-        
+
         result.put("overallStatus", overallStatus);
         result.put("overallAlertLevel", overallAlertLevel);
-        
+
         return result;
     }
-    
+
     // /**
-    //  * Generate a monthly forecast based on transaction history and recurring transactions.
-    //  */
+    // * Generate a monthly forecast based on transaction history and recurring
+    // transactions.
+    // */
     // public Map<String, Object> generateMonthlyForecast(String userId) {
-    //     // Get the user's transactions
-    //     List<Transaction> transactions = transactionRepository.findByUserId(userId);
-        
-    //     // Get current month and next month
-    //     YearMonth currentMonth = YearMonth.now();
-    //     YearMonth nextMonth = currentMonth.plusMonths(1);
-        
-    //     // Filter transactions from the last 3 months for trend analysis
-    //     LocalDate threeMonthsAgo = LocalDate.now().minusMonths(3);
-    //     List<Transaction> recentTransactions = transactions.stream()
-    //             .filter(t -> !t.getDate().isBefore(threeMonthsAgo))
-    //             .collect(Collectors.toList());
-        
-    //     // Calculate average monthly income
-    //     BigDecimal avgMonthlyIncome = calculateAverageMonthlyAmount(recentTransactions, "Income");
-        
-    //     // Calculate average monthly expense
-    //     BigDecimal avgMonthlyExpense = calculateAverageMonthlyAmount(recentTransactions, "Expense");
-        
-    //     // Get recurring transactions
-    //     List<Transaction> recurringTransactions = transactions.stream()
-    //             .filter(Transaction::isRecurring)
-    //             .collect(Collectors.toList());
-        
-    //     // Calculate expected recurring income for next month
-    //     BigDecimal expectedRecurringIncome = recurringTransactions.stream()
-    //             .filter(t -> "Income".equalsIgnoreCase(t.getType()))
-    //             .map(Transaction::getAmount)
-    //             .reduce(BigDecimal.ZERO, BigDecimal::add);
-        
-    //     // Calculate expected recurring expenses for next month
-    //     BigDecimal expectedRecurringExpense = recurringTransactions.stream()
-    //             .filter(t -> "Expense".equalsIgnoreCase(t.getType()))
-    //             .map(Transaction::getAmount)
-    //             .reduce(BigDecimal.ZERO, BigDecimal::add);
-        
-    //     // Forecast next month's income (based on average + recurring)
-    //     BigDecimal forecastedIncome = avgMonthlyIncome.add(expectedRecurringIncome)
-    //             .divide(new BigDecimal("2"), 2, RoundingMode.HALF_UP);
-        
-    //     // Forecast next month's expenses (based on average + recurring)
-    //     BigDecimal forecastedExpense = avgMonthlyExpense.add(expectedRecurringExpense)
-    //             .divide(new BigDecimal("2"), 2, RoundingMode.HALF_UP);
-        
-    //     // Calculate expected savings
-    //     BigDecimal forecastedSavings = forecastedIncome.subtract(forecastedExpense);
-        
-    //     // Expected savings rate
-    //     BigDecimal forecastedSavingsRate = BigDecimal.ZERO;
-    //     if (forecastedIncome.compareTo(BigDecimal.ZERO) > 0) {
-    //         forecastedSavingsRate = forecastedSavings.multiply(new BigDecimal("100"))
-    //                 .divide(forecastedIncome, 2, RoundingMode.HALF_UP);
-    //     }
-        
-    //     // Prepare forecast by category
-    //     Map<String, BigDecimal> expensesByCategory = new HashMap<>();
-    //     for (Transaction transaction : recentTransactions) {
-    //         if ("Expense".equalsIgnoreCase(transaction.getType())) {
-    //             String categoryName = getCategoryName(transaction.getCategoryId());
-    //             expensesByCategory.merge(categoryName, transaction.getAmount(), BigDecimal::add);
-    //         }
-    //     }
-        
-    //     // Normalize to monthly average
-    //     int numberOfMonths = 3; // We're looking at 3 months of history
-    //     for (Map.Entry<String, BigDecimal> entry : expensesByCategory.entrySet()) {
-    //         entry.setValue(entry.getValue().divide(new BigDecimal(numberOfMonths), 2, RoundingMode.HALF_UP));
-    //     }
-        
-    //     // Check for potential budget overruns next month
-    //     List<Map<String, Object>> potentialOverruns = new ArrayList<>();
-        
-    //     for (Budget budget : budgetRepository.findByUserId(userId)) {
-    //         Category category = budget.getCategory();
-    //         if (category != null) {
-    //             String categoryName = category.getCategoryName();
-    //             BigDecimal monthlyBudget = budget.getAmount();
-    //             BigDecimal forecastedExpenseForCategory = expensesByCategory.getOrDefault(
-    //                     categoryName, BigDecimal.ZERO);
-                
-    //             if (forecastedExpenseForCategory.compareTo(monthlyBudget) > 0) {
-    //                 Map<String, Object> overrun = new HashMap<>();
-    //                 overrun.put("category", categoryName);
-    //                 overrun.put("budget", monthlyBudget);
-    //                 overrun.put("forecasted", forecastedExpenseForCategory);
-    //                 overrun.put("difference", forecastedExpenseForCategory.subtract(monthlyBudget));
-                    
-    //                 BigDecimal overrunPercentage = forecastedExpenseForCategory
-    //                         .multiply(new BigDecimal("100"))
-    //                         .divide(monthlyBudget, 2, RoundingMode.HALF_UP)
-    //                         .subtract(new BigDecimal("100"));
-                    
-    //                 overrun.put("overrunPercentage", overrunPercentage);
-    //                 potentialOverruns.add(overrun);
-    //             }
-    //         }
-    //     }
-        
-    //     // Sort potential overruns by percentage (highest first)
-    //     potentialOverruns.sort((a, b) -> {
-    //         BigDecimal aPercentage = (BigDecimal) a.get("overrunPercentage");
-    //         BigDecimal bPercentage = (BigDecimal) b.get("overrunPercentage");
-    //         return bPercentage.compareTo(aPercentage);
-    //     });
-        
-    //     // Prepare the result
-    //     Map<String, Object> forecast = new HashMap<>();
-    //     forecast.put("currentMonth", currentMonth.toString());
-    //     forecast.put("forecastMonth", nextMonth.toString());
-    //     forecast.put("forecastedIncome", forecastedIncome);
-    //     forecast.put("forecastedExpense", forecastedExpense);
-    //     forecast.put("forecastedSavings", forecastedSavings);
-    //     forecast.put("forecastedSavingsRate", forecastedSavingsRate);
-    //     forecast.put("categoryForecasts", expensesByCategory);
-    //     forecast.put("potentialOverruns", potentialOverruns);
-    //     forecast.put("recurringIncomeTotal", expectedRecurringIncome);
-    //     forecast.put("recurringExpenseTotal", expectedRecurringExpense);
-        
-    //     return forecast;
+    // // Get the user's transactions
+    // List<Transaction> transactions = transactionRepository.findByUserId(userId);
+
+    // // Get current month and next month
+    // YearMonth currentMonth = YearMonth.now();
+    // YearMonth nextMonth = currentMonth.plusMonths(1);
+
+    // // Filter transactions from the last 3 months for trend analysis
+    // LocalDate threeMonthsAgo = LocalDate.now().minusMonths(3);
+    // List<Transaction> recentTransactions = transactions.stream()
+    // .filter(t -> !t.getDate().isBefore(threeMonthsAgo))
+    // .collect(Collectors.toList());
+
+    // // Calculate average monthly income
+    // BigDecimal avgMonthlyIncome =
+    // calculateAverageMonthlyAmount(recentTransactions, "Income");
+
+    // // Calculate average monthly expense
+    // BigDecimal avgMonthlyExpense =
+    // calculateAverageMonthlyAmount(recentTransactions, "Expense");
+
+    // // Get recurring transactions
+    // List<Transaction> recurringTransactions = transactions.stream()
+    // .filter(Transaction::isRecurring)
+    // .collect(Collectors.toList());
+
+    // // Calculate expected recurring income for next month
+    // BigDecimal expectedRecurringIncome = recurringTransactions.stream()
+    // .filter(t -> "Income".equalsIgnoreCase(t.getType()))
+    // .map(Transaction::getAmount)
+    // .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+    // // Calculate expected recurring expenses for next month
+    // BigDecimal expectedRecurringExpense = recurringTransactions.stream()
+    // .filter(t -> "Expense".equalsIgnoreCase(t.getType()))
+    // .map(Transaction::getAmount)
+    // .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+    // // Forecast next month's income (based on average + recurring)
+    // BigDecimal forecastedIncome = avgMonthlyIncome.add(expectedRecurringIncome)
+    // .divide(new BigDecimal("2"), 2, RoundingMode.HALF_UP);
+
+    // // Forecast next month's expenses (based on average + recurring)
+    // BigDecimal forecastedExpense =
+    // avgMonthlyExpense.add(expectedRecurringExpense)
+    // .divide(new BigDecimal("2"), 2, RoundingMode.HALF_UP);
+
+    // // Calculate expected savings
+    // BigDecimal forecastedSavings = forecastedIncome.subtract(forecastedExpense);
+
+    // // Expected savings rate
+    // BigDecimal forecastedSavingsRate = BigDecimal.ZERO;
+    // if (forecastedIncome.compareTo(BigDecimal.ZERO) > 0) {
+    // forecastedSavingsRate = forecastedSavings.multiply(new BigDecimal("100"))
+    // .divide(forecastedIncome, 2, RoundingMode.HALF_UP);
     // }
-    
+
+    // // Prepare forecast by category
+    // Map<String, BigDecimal> expensesByCategory = new HashMap<>();
+    // for (Transaction transaction : recentTransactions) {
+    // if ("Expense".equalsIgnoreCase(transaction.getType())) {
+    // String categoryName = getCategoryName(transaction.getCategoryId());
+    // expensesByCategory.merge(categoryName, transaction.getAmount(),
+    // BigDecimal::add);
+    // }
+    // }
+
+    // // Normalize to monthly average
+    // int numberOfMonths = 3; // We're looking at 3 months of history
+    // for (Map.Entry<String, BigDecimal> entry : expensesByCategory.entrySet()) {
+    // entry.setValue(entry.getValue().divide(new BigDecimal(numberOfMonths), 2,
+    // RoundingMode.HALF_UP));
+    // }
+
+    // // Check for potential budget overruns next month
+    // List<Map<String, Object>> potentialOverruns = new ArrayList<>();
+
+    // for (Budget budget : budgetRepository.findByUserId(userId)) {
+    // Category category = budget.getCategory();
+    // if (category != null) {
+    // String categoryName = category.getCategoryName();
+    // BigDecimal monthlyBudget = budget.getAmount();
+    // BigDecimal forecastedExpenseForCategory = expensesByCategory.getOrDefault(
+    // categoryName, BigDecimal.ZERO);
+
+    // if (forecastedExpenseForCategory.compareTo(monthlyBudget) > 0) {
+    // Map<String, Object> overrun = new HashMap<>();
+    // overrun.put("category", categoryName);
+    // overrun.put("budget", monthlyBudget);
+    // overrun.put("forecasted", forecastedExpenseForCategory);
+    // overrun.put("difference",
+    // forecastedExpenseForCategory.subtract(monthlyBudget));
+
+    // BigDecimal overrunPercentage = forecastedExpenseForCategory
+    // .multiply(new BigDecimal("100"))
+    // .divide(monthlyBudget, 2, RoundingMode.HALF_UP)
+    // .subtract(new BigDecimal("100"));
+
+    // overrun.put("overrunPercentage", overrunPercentage);
+    // potentialOverruns.add(overrun);
+    // }
+    // }
+    // }
+
+    // // Sort potential overruns by percentage (highest first)
+    // potentialOverruns.sort((a, b) -> {
+    // BigDecimal aPercentage = (BigDecimal) a.get("overrunPercentage");
+    // BigDecimal bPercentage = (BigDecimal) b.get("overrunPercentage");
+    // return bPercentage.compareTo(aPercentage);
+    // });
+
+    // // Prepare the result
+    // Map<String, Object> forecast = new HashMap<>();
+    // forecast.put("currentMonth", currentMonth.toString());
+    // forecast.put("forecastMonth", nextMonth.toString());
+    // forecast.put("forecastedIncome", forecastedIncome);
+    // forecast.put("forecastedExpense", forecastedExpense);
+    // forecast.put("forecastedSavings", forecastedSavings);
+    // forecast.put("forecastedSavingsRate", forecastedSavingsRate);
+    // forecast.put("categoryForecasts", expensesByCategory);
+    // forecast.put("potentialOverruns", potentialOverruns);
+    // forecast.put("recurringIncomeTotal", expectedRecurringIncome);
+    // forecast.put("recurringExpenseTotal", expectedRecurringExpense);
+
+    // return forecast;
+    // }
+
     /**
      * Calculate the average monthly amount for a specific transaction type.
      */
@@ -475,19 +481,18 @@ public class FinancialReportService {
                 .collect(Collectors.groupingBy(
                         t -> YearMonth.from(t.getDate()),
                         Collectors.reducing(BigDecimal.ZERO, Transaction::getAmount, BigDecimal::add)));
-        
+
         // Calculate average
         if (amountsByMonth.isEmpty()) {
             return BigDecimal.ZERO;
         }
-        
+
         BigDecimal totalAmount = amountsByMonth.values().stream()
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        
+
         return totalAmount.divide(new BigDecimal(amountsByMonth.size()), 2, RoundingMode.HALF_UP);
     }
-    
-    
+
     /**
      * Helper method to get category name by ID
      */

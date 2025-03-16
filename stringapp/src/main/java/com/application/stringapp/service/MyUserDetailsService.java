@@ -15,12 +15,13 @@ public class MyUserDetailsService implements UserDetailsService {
     private final UserRepository userRepository;
 
     @Override
-    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException{
-    
-        UserEntity userData=userRepository.findByUsername(username).orElse(null);
+    public UserDetails loadUserByUsername(String username) throws UsernameNotFoundException {
 
-        if(userData==null)throw new UsernameNotFoundException("user not found");
-        UserDetails user= User.builder()
+        UserEntity userData = userRepository.findByUsername(username).orElse(null);
+
+        if (userData == null)
+            throw new UsernameNotFoundException("user not found");
+        UserDetails user = User.builder()
                 .username(userData.getUsername())
                 .password(userData.getPassword())
                 .build();

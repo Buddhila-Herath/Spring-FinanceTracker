@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 
-
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -117,37 +116,36 @@ public class AuthService {
         return userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found"));
     }
-    
+
     // update user
     public UserEntity updateUser(String id, RegisterRequstDTO updatedUser) {
         UserEntity user = userRepository.findById(id)
                 .orElseThrow(() -> new RuntimeException("User not found"));
-    
+
         // Validate email format
         if (!EMAIL_PATTERN.matcher(updatedUser.getEmail()).matches()) {
             throw new RuntimeException("Invalid email format. Must be a Gmail address (@gmail.com)");
         }
-    
+
         // Validate password length
         if (updatedUser.getPassword().length() < 5) {
             throw new RuntimeException("Password must be at least 5 characters long");
         }
-    
+
         if (updatedUser.getName().length() < 1) {
             throw new RuntimeException("User name is required");
         }
         if (updatedUser.getUsername().length() < 4) {
             throw new RuntimeException("Username must be at least 4 characters long");
         }
-    
+
         user.setName(updatedUser.getName());
         user.setEmail(updatedUser.getEmail());
         user.setUsername(updatedUser.getUsername());
         user.setPassword(passwordEncoder.encode(updatedUser.getPassword()));
-    
+
         return userRepository.save(user);
     }
-    
 
     // delete user
     public void deleteUser(String id) {
