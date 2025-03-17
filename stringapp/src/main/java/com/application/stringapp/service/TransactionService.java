@@ -67,7 +67,7 @@ public class TransactionService {
 
         return new TransactionDTO(
             savedTransaction.getId(),
-            savedTransaction.getUserId(),
+            // savedTransaction.getUserId(),
             savedTransaction.getBudgetId(),
             savedTransaction.getType(),
             savedTransaction.getAmount(),

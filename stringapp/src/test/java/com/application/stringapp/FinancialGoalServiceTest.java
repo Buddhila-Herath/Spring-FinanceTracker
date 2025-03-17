@@ -38,7 +38,7 @@ class FinancialGoalServiceTest {
         when(financialGoalRepository.save(sampleGoal)).thenReturn(sampleGoal);
         FinancialGoal createdGoal = financialGoalService.createGoal(sampleGoal);
         assertNotNull(createdGoal);
-        assertEquals("Buy a car", createdGoal.getName());
+        assertEquals("Buy a car", createdGoal.getUserId());
     }
 
     @Test

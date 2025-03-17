@@ -12,7 +12,7 @@ import java.util.List;
 @NoArgsConstructor
 public class TransactionDTO {
     private String id;
-    private String userId;
+    // private String userId;
     private String budgetId;
     private String type; // "Income" or "Expense"
     private BigDecimal amount;

@@ -2,6 +2,9 @@ package com.application.stringapp.controller;
 
 import com.application.stringapp.entity.Budget;
 import com.application.stringapp.service.BudgetService;
+import com.application.stringapp.service.JWTService;
+
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.AllArgsConstructor;
 
 import org.springframework.http.HttpStatus;
@@ -19,9 +22,35 @@ import java.util.Optional;
 public class BudgetController {
 
     private final BudgetService budgetService;
+    private final JWTService jwtService;
+
 
     @PostMapping("/add")
-    public ResponseEntity<Map<String, Object>> addBudget(@RequestBody Budget budget) {
+    public ResponseEntity<Map<String, Object>> addBudget(
+        @RequestBody Budget budget,
+        HttpServletRequest request) {
+             // Extract userId from JWT cookie
+    String jwtToken = jwtService.extractJwtFromCookie(request);
+    if (jwtToken == null) {
+        return ResponseEntity.status(401).body(Map.of("message", "Authentication required."));
+    }
+    
+    // Try to get userId from claims first
+    String userId = (String) jwtService.getFieldFromToken(jwtToken, "userId");
+    
+    // If userId is not found in claims, use the subject (username) as userId
+    if (userId == null) {
+        userId = jwtService.getusername(jwtToken);
+        
+        // If still no valid user identifier is found
+        if (userId == null) {
+            return ResponseEntity.status(401).body(Map.of("message", "Invalid authentication token."));
+        }
+    }
+    
+    // Set the userId from the JWT token
+    budget.setUserId(userId);
+    
         try {
             Budget savedBudget = budgetService.addBudget(budget);
             return ResponseEntity.ok(Map.of(
@@ -48,7 +77,29 @@ public class BudgetController {
     }
 
     @PutMapping("update/{id}")
-    public ResponseEntity<Map<String, Object>> updateBudget(@PathVariable String id, @RequestBody Budget updatedBudget) {
+    public ResponseEntity<Map<String, Object>> updateBudget(
+        @PathVariable String id,
+         @RequestBody Budget updatedBudget,
+         HttpServletRequest request) {
+
+             // Extract userId from JWT cookie
+    String jwtToken = jwtService.extractJwtFromCookie(request);
+    if (jwtToken == null) {
+        return ResponseEntity.status(401).body(Map.of("message", "Authentication required."));
+    }
+    
+    // Try to get userId from claims first
+    String userId = (String) jwtService.getFieldFromToken(jwtToken, "userId");
+    
+    // If userId is not found in claims, use the subject (username) as userId
+    if (userId == null) {
+        userId = jwtService.getusername(jwtToken);
+        
+        // If still no valid user identifier is found
+        if (userId == null) {
+            return ResponseEntity.status(401).body(Map.of("message", "Invalid authentication token."));
+        }
+    }
         try {
             Optional<Budget> updated = budgetService.updateBudget(id, updatedBudget);
             return updated.map(budget -> ResponseEntity.ok(Map.of(

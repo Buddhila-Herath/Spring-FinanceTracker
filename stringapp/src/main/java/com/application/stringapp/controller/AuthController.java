@@ -16,9 +16,13 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.AllArgsConstructor;
 
+//email service
 
-import org.springframework.http.HttpStatus;
+import java.util.HashMap;
+import java.util.Map;
+
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -35,12 +39,26 @@ public class AuthController {
     private final JWTService jwtService;
 
     @PostMapping("/register")
-    public ResponseEntity<RegisterresponseDTO> register(@RequestBody RegisterRequstDTO req) {
+    public ResponseEntity<RegisterresponseDTO> register(
+        @RequestBody RegisterRequstDTO req) {
 
         RegisterresponseDTO res = authService.register(req);
         if (res.getError() != null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(res);
         }
+
+        //email service
+         // Enhance the response with more meaningful data
+         Map<String, Object> response = new HashMap<>();
+         response.put("status", "success");
+         response.put("message", res.getMessage());
+         response.put("userInfo", Map.of(
+             "username", res.getUsername(),
+             "email", res.getEmail(),
+             "role", res.getRole()
+         ));
+
+
         return ResponseEntity.status(HttpStatus.OK).body(res);
     }
 
@@ -63,6 +81,42 @@ public class AuthController {
         response.addCookie(jwtCookie);
 
         return ResponseEntity.status(HttpStatus.OK).body(res);
+    }
+
+    //email service
+    @GetMapping("/welcome")
+    public ResponseEntity<?> welcomeUser(HttpServletRequest request) {
+        String jwtToken = jwtService.extractJwtFromCookie(request);
+        if (jwtToken == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Authentication required."));
+        }
+        
+        String username = jwtService.getusername(jwtToken);
+        String email = (String) jwtService.getFieldFromToken(jwtToken, "email");
+        String role = (String) jwtService.getFieldFromToken(jwtToken, "role");
+        
+        if (username == null) {
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body(Map.of("message", "Invalid token."));
+        }
+        
+        Map<String, Object> response = new HashMap<>();
+        response.put("greeting", "Welcome back, " + username + "!");
+        response.put("userInfo", Map.of(
+            "username", username,
+            "email", email,
+            "role", role
+        ));
+        
+        // Add role-specific messages
+        if ("Admin".equalsIgnoreCase(role)) {
+            response.put("adminPanel", "/admin/dashboard");
+            response.put("adminMessage", "You have administrator privileges.");
+        } else {
+            response.put("subscriptions", "/api/subscriptions");
+            response.put("userMessage", "Explore our subscription services.");
+        }
+        
+        return ResponseEntity.ok(response);
     }
 
     // getUserById

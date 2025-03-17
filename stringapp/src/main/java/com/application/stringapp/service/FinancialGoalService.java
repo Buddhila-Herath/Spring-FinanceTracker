@@ -39,7 +39,8 @@ public class FinancialGoalService {
     }
 
     /**
-     * Update the saved amount for a goal and mark it as achieved if the target is met.
+     * Update the saved amount for a goal and mark it as achieved if the target is
+     * met.
      */
     public Optional<FinancialGoal> updateGoalProgress(String goalId, BigDecimal amount) {
         return financialGoalRepository.findById(goalId).map(goal -> {
@@ -52,7 +53,15 @@ public class FinancialGoalService {
     }
 
     /**
+     * Retrieve a financial goal by ID.
+     */
+    public Optional<FinancialGoal> getGoalById(String goalId) {
+        return financialGoalRepository.findById(goalId);
+    }
+
+    /**
      * Delete a financial goal by ID.
+     * 
      * @return true if deleted, false if goal not found.
      */
     public boolean deleteGoal(String goalId) {
