@@ -73,6 +73,14 @@ Multi-currency support with real-time exchange rates for international finance m
 |----------|-------------|-------------|--------------|----------|----------------|------|
 | /api/currency/convert   | POST | Convert between currencies | `{"fromCurrency":"","toCurrency":"","amount":0}` | Converted amount | Yes | Any |
 
+## Subscription Controller
+
+Subscription management and getting email notifications
+| Endpoint | HTTP Method | Description | Request Body | Response | Authentication | Role |
+|----------|-------------|-------------|--------------|----------|----------------|------|
+| /api/subscriptions/subscribe                             | POST | Add subsription plan | N/A | Summary object | Yes | Self |
+| /api/subscriptions/test-send-email/{subscriptionId}       | POST | POST email to user email | N/A | Email notification | Yes | Self |
+
 ## Reporting and Analytics
 
 Comprehensive financial analysis and reporting tools for better financial decision-making.
@@ -83,5 +91,4 @@ Comprehensive financial analysis and reporting tools for better financial decisi
 | /api/v1/reports/expenses-by-category        | GET | Get expenses by category | N/A | Category expense data | Yes | Admin/Self |
 | /api/v1/reports/category-total/{categoryId} | GET | Get total for a category | N/A | Category total data | Yes | Admin/Self |
 | /api/v1/reports/budget/status               | GET | Get budget status | N/A | Budget status data | Yes | Admin/Self |
-| /api/v1/reports/trends                      | GET | Get spending trends | N/A | Trend data | Yes | Admin/Self |
 
